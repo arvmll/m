@@ -1,4 +1,6 @@
-data <- c(
+# Problem 2.1 - Global Temperature Data
+
+x <- ts(c(
   -0.28,-0.33,-0.19,-0.20,-0.08,0.06,0.08,-0.10,0.09,0.39,
   -0.21,-0.33,-0.39,-0.19,-0.19,-0.05,0.06,0,0.05,0.56,
   -0.26,-0.25,-0.33,-0.14,-0.07,0,-0.01,0.14,0.12,0.32,
@@ -12,50 +14,29 @@ data <- c(
   -0.39,-0.30,-0.30,-0.26,0.03,-0.10,-0.04,0.26,0.23,0.57,
   -0.27,-0.34,-0.39,-0.08,0.09,-0.17,0.08,0.04,0.37,0.43,
   -0.32,-0.24,-0.33,-0.02,0.19,0.08,0.03,0.26,0.29,0.57
-)
+))
 
-x <- ts(data)
+# (a) Time series plot
+plot(x, main="Global Temperature", xlab="Time", ylab="Temperature")
 
-plot(x)
+# (b) Simple moving average of order 5
+ma <- filter(x, rep(1/5,5), sides=2)
+plot(x, main="5-Point Moving Average")
+lines(ma)
 
-ma5 <- filter(x, rep(1/5,5), sides=2)
-
-plot(x)
-lines(ma5)
-
+# (c) Least squares trend: x(t) = a + bt
 t <- 1:length(x)
-
 fit <- lm(x ~ t)
-
-summary(fit)
-
 coef(fit)
+m <- fitted(fit)
 
-fitted_values <- fitted(fit)
-
-plot(t, x, type="l")
-lines(t, fitted_values)
-
-res <- resid(fit)
-
-plot(res, type="o")
+# (d) Residual plot and ACF
+e <- residuals(fit)
+plot(e, type="l", main="Residual Plot", ylab="Residuals")
 abline(h=0)
+acf(e, main="ACF of Residuals")
 
-acf(res)
-
-future <- 131:140
-
-newdata<-data.frame(t=future)
-
-forecast <- predict(fit, newdata)
-
+# (e) Forecast next 10 observations
+forecast <- predict(fit, newdata=data.frame(t=131:140))
 forecast
 
-plot(t, x,
-     type="l",
-     xlim=c(1,140),
-     ylim=range(c(x,forecast)))
-
-lines(t, fitted_values)
-
-lines(future, forecast, lty=2)
