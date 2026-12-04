@@ -1,0 +1,27 @@
+x <- c(12,18,25,31,37,42,48,55,61,68,74,82,91,103,117,132,150,171,195,230)
+
+rate <- 1/mean(x)
+
+score <- function(k) {
+  w <- x^k
+  1/k + mean(log(x)) - sum(w*log(x))/sum(w)
+}
+shape <- uniroot(score, c(0.1,10))$root
+scale <- mean(x^shape)^(1/shape)
+print(round(c(rate=rate, shape=shape, scale=scale), 4))
+
+t <- seq(0.01, max(x), length.out=200)
+
+plot_curves <- function(a, b, label) {
+  matplot(t, cbind(a,b), type="l", col=c("blue","red"), lty=1:2,
+          xlab="Time (hours)", ylab=label, main=label)
+  legend("topright", c("Exponential","Weibull"),
+         col=c("blue","red"), lty=1:2, bty="n")
+}
+
+old_par <- par(mfrow=c(1,3))
+plot_curves(dexp(t,rate), dweibull(t,shape,scale), "Density")
+plot_curves(rep(rate,length(t)), (shape/scale)*(t/scale)^(shape-1), "Hazard")
+plot_curves(pexp(t,rate,lower.tail=FALSE),
+            pweibull(t,shape,scale,lower.tail=FALSE), "Survival")
+par(old_par)
