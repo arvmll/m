@@ -1,0 +1,66 @@
+set.seed(123)
+n <- 500
+
+lambda1 <- 0.10
+lambda2 <- 0.05
+lambda_c <- 0.02
+
+T1 <- rexp(n, rate = lambda1)
+T2 <- rexp(n, rate = lambda2)
+C <- rexp(n, rate = lambda_c)
+
+event_time <- pmin(T1, T2)
+follow_up <- pmin(event_time, C)
+status <- ifelse(C <= event_time, 0, ifelse(T1 <= T2, 1, 2))
+
+patients <- data.frame(follow_up, status)
+print(head(patients))
+
+counts <- table(factor(status, levels = 0:2))
+print(data.frame(
+  Status = 0:2,
+  Category = c("Right censored", "Cause 1", "Cause 2"),
+  Frequency = as.integer(counts),
+  Percentage = round(100 * as.integer(counts) / n, 2)
+), row.names = FALSE)
+
+rate1 <- sum(status == 1) / sum(follow_up)
+rate2 <- sum(status == 2) / sum(follow_up)
+print(round(c(Cause1_rate = rate1, Cause2_rate = rate2), 4))
+
+t <- seq(0, max(follow_up), length.out = 200)
+S1 <- exp(-rate1 * t)
+S2 <- exp(-rate2 * t)
+
+matplot(t, cbind(S1, S2), type = "l", col = c("blue", "red"),
+        lty = 1:2, lwd = 2, xlab = "Time", ylab = "Estimated survival",
+        main = "Cause-specific survival curves")
+legend("topright", c("Cause 1", "Cause 2"),
+       col = c("blue", "red"), lty = 1:2, lwd = 2, bty = "n")
+
+
+
+
+
+library(survival)
+
+mel <- MASS::Melanoma
+mel$event <- as.integer(mel$status == 1)
+mel$sex <- factor(mel$sex, levels = c(0, 1), labels = c("Female", "Male"))
+mel$ulcer <- factor(mel$ulcer, levels = c(0, 1), labels = c("No", "Yes"))
+
+fit <- coxph(Surv(time, event) ~ age + sex + ulcer, data = mel)
+
+b <- coef(fit)
+se <- sqrt(diag(vcov(fit)))
+ci <- exp(confint(fit))
+
+results <- cbind(
+  Coefficient = b,
+  Standard_error = se,
+  Hazard_ratio = exp(b),
+  Lower_95 = ci[, 1],
+  Upper_95 = ci[, 2]
+)
+
+print(round(results, 3))
