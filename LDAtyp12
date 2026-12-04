@@ -1,0 +1,43 @@
+set.seed(123)
+
+n <- 100
+true_rate <- 0.10
+x <- rexp(n, rate = true_rate)
+
+# Type I censoring: stop at a fixed time
+cutoff <- 12
+time1 <- pmin(x, cutoff)
+event1 <- x <= cutoff
+
+# Type II censoring: stop at the 60th failure
+r <- 60
+stop_time <- sort(x)[r]
+time2 <- pmin(x, stop_time)
+event2 <- x <= stop_time
+
+# Random censoring: each individual has an independent censoring time
+censor_time <- rexp(n, rate = 0.05)
+time3 <- pmin(x, censor_time)
+event3 <- x <= censor_time
+
+estimate <- function(time, event) {
+  failures <- sum(event)
+  total_time <- sum(time)
+  
+  c(Failures = failures,
+    Censored = length(time) - failures,
+    MLE_rate = failures / total_time,
+    MLE_mean = total_time / failures,
+    Ordinary_mean = mean(time))
+}
+
+results <- rbind(
+  Uncensored = estimate(x, rep(TRUE, n)),
+  Type_I = estimate(time1, event1),
+  Type_II = estimate(time2, event2),
+  Random = estimate(time3, event3)
+)
+
+print(round(results, 4))
+cat("True rate =", true_rate, "\n")
+cat("True mean =", 1 / true_rate, "\n")
